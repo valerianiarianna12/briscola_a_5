@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#143628">
+<title>Briscola in 5</title>
+
+<script>
+/* ================================================================
+   INCOLLA QUI LA TUA CONFIGURAZIONE FIREBASE
+   (Console Firebase > Impostazioni progetto > Le tue app > Web)
+   Sostituisci tutto il blocco con quello che ti mostra Firebase.
+   Controlla che ci sia anche la riga databaseURL.
+   ================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyA_HYu-6RfRV-kFpdrqexJq9_TTfEFhifE",
+  authDomain: "briscola-a-5-b4e29.firebaseapp.com",
+  databaseURL: "https://briscola-a-5-b4e29-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "briscola-a-5-b4e29",
+  storageBucket: "briscola-a-5-b4e29.firebasestorage.app",
+  messagingSenderId: "811224835327",
+  appId: "1:811224835327:web:474067dcaba8a7e12718ca",
+  measurementId: "G-QN84MKWTK0"
+};
+/* ================= FINE CONFIGURAZIONE ================= */
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --panno:#1e4d3b; --panno-scuro:#143628; --panno-chiaro:#2b6650;
+  --crema:#f7efd9; --inchiostro:#22201b; --ocra:#e9b13a; --rosso:#b9352a;
+  --tenue:#b9d0c4;
+  --cw:min(19.5vw,10.6vh,104px);
+  --ch:calc(var(--cw)*1.8);
+  --slab:"Zilla Slab",Rockwell,Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--panno-scuro);color:var(--crema);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ocra);outline-offset:2px}
+h1,h2{font-family:var(--slab);font-weight:700;line-height:1.1;text-wrap:balance}
+#app{max-width:640px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--panno);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;position:relative}
+.num{font-variant-numeric:tabular-nums}
+
+.btn{min-height:48px;padding:10px 18px;border-radius:10px;font-weight:650;background:var(--panno-scuro);color:var(--crema)}
+.btn.main{background:var(--ocra);color:var(--inchiostro)}
+.btn.line{background:none;box-shadow:inset 0 0 0 1.5px var(--tenue)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.main:disabled{background:var(--panno-scuro);color:var(--crema);opacity:.7}
+.btn.wide{width:100%}
+.btn.small{min-height:40px;padding:6px 12px;font-size:14px}
+
+/* pagine: ingresso e stanza */
+.page{flex:1;overflow:auto;padding:28px 22px 24px;display:flex;flex-direction:column;gap:18px}
+.page h1{font-size:42px}
+.page p{color:var(--tenue);max-width:44ch}
+.fan{display:flex;justify-content:center;height:150px;margin:6px 0 4px}
+.fan svg{width:78px;height:140px;margin:0 -13px;transform-origin:50% 130%;filter:drop-shadow(0 2px 3px #0006)}
+label{display:block;font-weight:600;margin-bottom:6px}
+.field{width:100%;min-height:50px;border-radius:10px;border:0;background:var(--crema);color:var(--inchiostro);padding:10px 14px;font-size:18px}
+.code-in{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+.row{display:flex;gap:10px;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border-radius:10px;background:var(--panno-scuro);font-size:22px;font-weight:700}
+.step output{min-width:52px;text-align:center;font:700 28px var(--slab)}
+.sep{height:1px;background:var(--panno-chiaro);flex:none}
+.warn{background:var(--crema);color:var(--inchiostro);border-radius:10px;padding:12px 14px;font-size:15px}
+.bigcode{font:700 54px/1 var(--slab);letter-spacing:.12em;color:var(--ocra)}
+.seats{list-style:none;padding:0;display:grid;gap:8px}
+.seats li{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;border-radius:10px;background:var(--panno-scuro)}
+.seats li.empty{background:none;box-shadow:inset 0 0 0 1.5px var(--panno-chiaro);color:var(--tenue)}
+.seats .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#79d191;flex:none}
+.dot.off{background:#8d9c94}
+
+/* tavolo */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 14px;background:var(--panno-scuro);min-height:44px;font-size:14px;flex:none}
+.bar b{letter-spacing:.08em}
+.contract{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:4px 12px;font-size:15px;text-align:center;flex:none}
+.contract svg{width:26px;height:26px;flex:none}
+.opps{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px;flex:none}
+.opp{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.tag{width:calc(100% - 6px);border-radius:9px;padding:4px 4px 5px;text-align:center;background:var(--panno-scuro);line-height:1.2}
+.tag.turn{background:var(--ocra);color:var(--inchiostro)}
+.tag .n{font-weight:650;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag .s{font-size:12px;opacity:.85;white-space:nowrap}
+.tag.off .n::after{content:" (assente)";font-weight:400;font-size:11px}
+.role{font-size:11px;font-weight:700;min-height:15px;color:var(--ocra)}
+.slot{width:var(--cw);height:var(--ch);border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--panno-chiaro);display:grid;place-items:center}
+.asta .slot{height:52px;width:calc(100% - 14px)}
+.chiamata .slot,.chiamata .role{display:none}
+.asta .play{height:14px;margin:0}
+.slot .said{font:700 25px var(--slab)}
+.slot .said.pass{font:600 14px system-ui;color:var(--tenue)}
+.card{display:block;width:var(--cw);height:var(--ch);filter:drop-shadow(0 1px 2px #0007)}
+.card.new{animation:arriva .22s ease-out}
+.slot.win{box-shadow:0 0 0 4px var(--ocra)}
+.slot.lose .card{opacity:.55}
+@keyframes arriva{from{transform:translateY(24px);opacity:0}}
+.mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 14px}
+.mid .say{flex:1;min-width:0;font-size:16px}
+.mid .say strong{display:block;font:700 21px/1.15 var(--slab)}
+.mid .say small{color:var(--tenue);font-size:13.5px}
+.mine{flex:none;padding:0 0 10px}
+.play{height:48px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;padding:0 14px;text-align:center;font-size:14px;color:var(--tenue)}
+.play .btn{min-height:46px}
+.hand{--w:min(23vw,12.6vh,118px);display:flex;justify-content:center;padding:0 10px;height:calc(var(--w)*1.8)}
+.hand button{background:none;padding:0;flex:0 1 var(--w);min-width:0;height:100%;overflow:visible;position:relative;border-radius:8px;transition:transform .12s}
+.hand button:last-child{flex-shrink:0}
+.hand svg{width:var(--w);height:calc(var(--w)*1.8);display:block;filter:drop-shadow(-1px 1px 2px #0007);pointer-events:none}
+.hand button.sel{transform:translateY(-12px)}
+.hand button.key svg{filter:drop-shadow(0 0 5px var(--ocra)) drop-shadow(0 0 2px var(--ocra))}
+
+.panel{flex:1;min-height:0;overflow:auto;padding:6px 14px;display:flex;flex-direction:column;gap:10px}
+.panel>:first-child{margin-top:auto}.panel>:last-child{margin-bottom:auto}
+.panel h2{font-size:22px;text-align:center}
+.bidrow{display:flex;justify-content:center;align-items:center;gap:8px}
+.bidrow output{font:700 46px/1 var(--slab);min-width:92px;text-align:center}
+.bidrow button{width:52px;height:48px;border-radius:10px;background:var(--panno-scuro);font-weight:700;font-size:17px}
+.bidrow button:disabled{opacity:.35}
+.pair{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.suits{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.suits button{background:var(--crema);color:var(--inchiostro);border-radius:10px;padding:5px 2px;font-size:13px;font-weight:600}
+.suits svg{display:block;width:34px;height:34px;margin:0 auto}
+.suits .on,.vals .on{box-shadow:0 0 0 4px var(--ocra)}
+.vals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.vals button{min-height:44px;border-radius:10px;background:var(--panno-scuro);font-weight:650;font-size:15px}
+.vals button:disabled{opacity:.35;text-decoration:line-through}
+
+/* fogli sovrapposti */
+.veil{position:absolute;inset:0;background:#0b1f17b8;display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:92%;overflow:auto;background:var(--crema);color:var(--inchiostro);border-radius:18px 18px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:28px}
+.sheet .btn{color:var(--crema)}
+.sheet .btn.main{color:var(--inchiostro)}
+.sheet .btn.line{color:var(--inchiostro);box-shadow:inset 0 0 0 1.5px #22201b66}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 4px;text-align:right;border-bottom:1px solid #22201b22}
+th{font-size:13px;font-weight:600;color:#5c574b}
+td:first-child,th:first-child{text-align:left}
+td:first-child{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+td b{font:700 20px var(--slab)}
+.up{color:#1d6b43;font-weight:700}.down{color:var(--rosso);font-weight:700}
+.lastrow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center;font-size:13px}
+.lastrow svg{width:100%;aspect-ratio:5/9;display:block;border-radius:6px}
+.lastrow .w{font-weight:700}
+.lastrow .w svg{outline:3px solid var(--ocra)}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--inchiostro);color:var(--crema);border-radius:10px;padding:13px 16px;z-index:9;text-align:center}
+.offline{background:var(--rosso);color:#fff;text-align:center;font-size:14px;padding:5px;flex:none}
+@media(max-height:600px){.play{height:44px;margin-bottom:10px}.contract{min-height:30px;font-size:14px}.panel{gap:7px}.panel h2{font-size:18px}.bidrow output{font-size:36px}.vals button{min-height:36px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<main id="app"></main>
+
+<script type="module">
+/* ================================================================
+   1. REGOLE DEL GIOCO
+   Una carta e' una stringa: seme + valore, es. "C10" = Re di Coppe
+   ================================================================ */
+const SEMI = { D: 'Denari', C: 'Coppe', S: 'Spade', B: 'Bastoni' };
+const FORZA = [1, 3, 10, 9, 8, 7, 6, 5, 4, 2];            // dalla piu' forte alla piu' debole
+const PUNTI = { 1: 11, 3: 10, 10: 4, 9: 3, 8: 2 };
+const NOMI = { 1: 'Asso', 2: 'Due', 3: 'Tre', 4: 'Quattro', 5: 'Cinque', 6: 'Sei', 7: 'Sette', 8: 'Fante', 9: 'Cavallo', 10: 'Re' };
+/* Punti partita: [chi chiama, socio, ciascuno degli altri]. Se chi chiama perde, i segni si invertono. */
+const PREMI = { base: [2, 1, -1], alta: [4, 2, -2], cappotto: [6, 4, -3] };
+const SOGLIA_ALTA = 81, MIN = 61, MAX = 120;
+
+const seme = c => c[0];
+const valore = c => +c.slice(1);
+const punti = c => PUNTI[valore(c)] || 0;
+const forza = c => 10 - FORZA.indexOf(valore(c));
+const nomeCarta = c => `${NOMI[valore(c)]} di ${SEMI[seme(c)]}`;
+const zeri = () => [0, 0, 0, 0, 0];
+const batte = (a, b, br) => seme(a) === seme(b) ? forza(a) > forza(b) : seme(a) === br;
+
+function vincente(trick, br) {
+  let w = trick[0];
+  for (const t of trick) if (batte(t.c, w.c, br)) w = t;
+  return w;
+}
+function caso(n) {                                        // intero casuale uniforme 0..n-1
+  const lim = Math.floor(2 ** 32 / n) * n, b = new Uint32Array(1);
+  do crypto.getRandomValues(b); while (b[0] >= lim);
+  return b[0] % n;
+}
+function distribuisci() {
+  const m = [];
+  for (const s in SEMI) for (let v = 1; v <= 10; v++) m.push(s + v);
+  for (let i = 39; i > 0; i--) { const j = caso(i + 1); [m[i], m[j]] = [m[j], m[i]]; }
+  return [0, 1, 2, 3, 4].map(i => m.slice(i * 8, i * 8 + 8));
+}
+const statoNuovo = target => ({ phase: 'lobby', target, scores: zeri(), n: 0, dealer: caso(5) });
+const DISTRIBUIBILE = ['lobby', 'end', 'over'];
+/* L'asta parte dal secondo dopo il mazziere. Il primo parla per ultimo: se nessuno ha puntato, deve puntare lui. */
+const obbligato = s => s.phase === 'bid' && !s.bid && s.said.filter(x => x !== -1).length === 1;
+
+/* Le mosse modificano lo stato e restituiscono true, oppure false se non sono valide. */
+const Mosse = {
+  dai(s, id) {
+    if (!DISTRIBUIBILE.includes(s.phase)) return false;
+    if (s.phase === 'over') s.scores = zeri();
+    s.dealer = (s.dealer + 1) % 5; s.n = s.phase === 'over' ? 1 : s.n + 1;
+    const first = (s.dealer + 1) % 5;
+    Object.assign(s, {
+      phase: 'bid', handId: id, first, turn: (first + 1) % 5, bid: 0, caller: -1, said: zeri(), briscola: null, called: null,
+      partner: -1, trick: [], played: [], tricks: zeri(), pts: zeri(), last: null, result: null
+    });
+    return true;
+  },
+  /* v = punti chiamati, 0 = passo.  said: 0 non ha parlato, -1 ha passato, >0 ultima chiamata */
+  asta(s, p, v) {
+    if (s.phase !== 'bid' || s.turn !== p) return false;
+    if (!v && obbligato(s)) return false;
+    if (v && !(Number.isInteger(v) && v >= MIN && v > s.bid && v <= MAX)) return false;
+    if (v) { s.bid = v; s.caller = p; s.said[p] = v; } else s.said[p] = -1;
+    const vivi = s.said.filter(x => x !== -1).length;
+    if (s.bid && (vivi === 1 || s.bid === MAX)) { s.phase = 'call'; s.turn = s.caller; return true; }
+    do s.turn = (s.turn + 1) % 5; while (s.said[s.turn] === -1);
+    return true;
+  },
+  chiama(s, p, c) {
+    if (s.phase !== 'call' || s.turn !== p) return false;
+    Object.assign(s, { phase: 'play', called: c, briscola: seme(c), turn: s.caller });   // apre chi ha dichiarato, poi chi prende
+    return true;
+  },
+  gioca(s, p, c) {
+    if (s.phase !== 'play' || s.turn !== p || s.played.includes(c)) return false;
+    s.trick.push({ p, c }); s.played.push(c);
+    if (c === s.called) s.partner = p;
+    if (s.trick.length < 5) { s.turn = (p + 1) % 5; return true; }
+    const w = vincente(s.trick, s.briscola).p;
+    s.tricks[w]++; s.pts[w] += s.trick.reduce((a, t) => a + punti(t.c), 0);
+    s.last = { n: s.played.length / 5, w, cards: s.trick };
+    s.trick = []; s.turn = w;
+    if (s.played.length === 40) chiudi(s);
+    return true;
+  }
+};
+function chiudi(s) {
+  const { caller: c, partner: k } = s;
+  const made = s.pts[c] + s.pts[k], capp = s.tricks[c] + s.tricks[k] === 8, win = made >= s.bid;
+  const premio = PREMI[capp ? 'cappotto' : s.bid >= SOGLIA_ALTA ? 'alta' : 'base'], segno = win ? 1 : -1;
+  const delta = s.scores.map((_, i) => segno * premio[i === c ? 0 : i === k ? 1 : 2]);
+  s.scores = s.scores.map((x, i) => x + delta[i]);
+  s.result = { made, capp, win, delta };
+  const top = Math.max(...s.scores), primi = s.scores.filter(x => x === top).length;
+  s.turn = -1;
+  s.phase = top >= s.target && primi === 1 ? 'over' : 'end';   // a pari merito si gioca ancora
+}
+
+/* ================================================================
+   2. CARTE (disegnate in SVG, ispirate alle piacentine)
+   ================================================================ */
+const K = { r: '#c2352b', b: '#23508c', y: '#ecb431', g: '#2f7a48', i: '#22201b', p: '#fcf7e8', s: '#f0c9a2', m: '#7a4a22' };
+const st = `stroke="${K.i}" stroke-width="1.4" stroke-linejoin="round"`;
+const SIMBOLO = {
+  D: `<circle r="18" fill="${K.y}" ${st}/><circle r="13" fill="${K.r}" ${st}/>` +
+     [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path transform="rotate(${a})" d="M0-12L3-4H-3Z" fill="${K.y}"/>`).join('') +
+     `<circle r="4.6" fill="${K.b}" ${st}/>`,
+  C: `<path d="M-14-17H14C14-3 8 3 3 4.500V11C8 12 11 14 11 18H-11C-11 14-8 12-3 11V4.500C-8 3-14-3-14-17Z" fill="${K.y}" ${st}/>` +
+     `<path d="M-13.300-11H13.300C12.600-7 11-3.600 9-1.200H-9C-11-3.600-12.600-7-13.300-11Z" fill="${K.r}" ${st}/><circle cy="7.500" r="3.400" fill="${K.b}" ${st}/>`,
+  S: `<path d="M0-20L4.500-13V6H-4.500V-13Z" fill="#a9c4e2" ${st}/><path d="M0-16V5" ${st}/><path d="M-12 5.500H12V9.500H-12Z" fill="${K.y}" ${st}/>` +
+     `<path d="M-2.800 9.500H2.800V16H-2.800Z" fill="${K.r}" ${st}/><circle cy="17.500" r="2.800" fill="${K.y}" ${st}/>`,
+  B: `<path d="M-4 19L-7.500-11C-8-17-4-20 0-20C5-20 8-17 7.500-11L4 19Z" fill="${K.g}" ${st}/><path d="M-7.300-8C-12-9-14-13-13-16C-9-15-7-13-7-10M6.600 0C11-1 14-5 13-8C9-8 7-5 6.800-2" fill="${K.y}" ${st}/>` +
+     `<ellipse cy="-15" rx="4.500" ry="2.600" fill="${K.y}" ${st}/><path d="M-2.500-4L1.500-2M-1 6L2.500 8" ${st}/>`
+};
+const metti = (s, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${SIMBOLO[s]}</g>`;
+const POSTI = {
+  2: [[50, 55], [50, 125]], 3: [[50, 42], [50, 90], [50, 138]], 4: [[35, 55], [69, 55], [31, 125], [65, 125]],
+  5: [[35, 52], [69, 52], [50, 90], [31, 128], [65, 128]], 6: [[35, 48], [69, 48], [32, 90], [68, 90], [31, 132], [65, 132]],
+  7: [[35, 44], [69, 44], [50, 68], [32, 92], [68, 92], [31, 136], [65, 136]]
+};
+function mezzaFigura(s, v) {
+  const veste = { D: K.r, C: K.b, S: K.g, B: K.r }[s], altra = { D: K.b, C: K.r, S: K.r, B: K.g }[s];
+  const busto = `<path d="M17 90C17 70 32 64 48 64S79 70 79 90Z" fill="${veste}" ${st}/><path d="M39 65L48 90L57 65Z" fill="${K.y}" ${st}/><path d="M24 90C24 80 27 75 31 71M72 90C72 80 69 75 65 71" fill="none" ${st}/>`;
+  const occhi = `<circle cx="43" cy="46" r="1.500" fill="${K.i}"/><circle cx="53" cy="46" r="1.500" fill="${K.i}"/>`;
+  if (v === 8) return busto +
+    `<path d="M33 42V60C38 64 58 64 63 60V42Z" fill="${K.m}" ${st}/><path d="M37 38H59V52C59 60 53 64 48 64S37 60 37 52Z" fill="${K.s}" ${st}/>${occhi}<path d="M45 56H51" ${st}/>` +
+    `<path d="M32 39C31 27 40 23 49 23S65 28 64 39Z" fill="${altra}" ${st}/><path d="M60 30C70 28 74 20 72 14C64 14 58 20 57 27Z" fill="${K.y}" ${st}/>` + metti(s, 80, 62, .72);
+  if (v === 9) return `<path d="M24 90C23 68 32 54 36 42L38 26L47 35C60 38 70 52 76 63C78 70 71 75 65 71L53 67C55 76 61 82 62 90Z" fill="#fff" ${st}/>` +
+    `<path d="M24 90C23 68 32 54 36 42L38 30C27 38 17 52 16 66C15 76 16 84 17 90Z" fill="${altra}" ${st}/><path d="M22 60L31 63M19 73L27 75" ${st}/>` +
+    `<circle cx="52" cy="47" r="2.200" fill="${K.i}"/><circle cx="71" cy="66" r="1.300" fill="${K.i}"/>` +
+    `<path d="M57 41L51 66M40 38L56 57" stroke="${K.r}" stroke-width="3.500"/><circle cx="54" cy="55" r="3.200" fill="${K.y}" ${st}/>` + metti(s, 78, 34, .72);
+  return busto + `<path d="M36 38H60V50C60 58 54 62 48 62S36 58 36 50Z" fill="${K.s}" ${st}/>` +
+    `<path d="M34 46C38 53 43 51 48 51S58 53 62 46C64 62 56 76 48 78C40 76 32 62 34 46Z" fill="#e9e4d6" ${st}/><path d="M45 57H51" ${st}/>${occhi}` +
+    `<path d="M32 40L29 19L39 28L48 15L57 28L67 19L64 40Z" fill="${K.y}" ${st}/><circle cx="48" cy="33" r="3" fill="${K.r}" ${st}/><circle cx="39" cy="35" r="2" fill="${K.b}"/><circle cx="57" cy="35" r="2" fill="${K.b}"/>` + metti(s, 81, 60, .72);
+}
+function disegna(c) {
+  const s = seme(c), v = valore(c);
+  const angolo = `<text x="12" y="22" font-family="Zilla Slab,Rockwell,Georgia,serif" font-weight="700" font-size="${v === 10 ? 17 : 20}" text-anchor="middle" fill="${K.i}">${v}</text>${metti(s, 12, 34, .4)}`;
+  let dentro;
+  if (v === 1) dentro = `<circle cx="50" cy="90" r="41" fill="none" stroke="${K.y}" stroke-width="3"/><circle cx="50" cy="90" r="36.500" fill="none" stroke="${K.b}" stroke-width="1.500"/>` +
+    [[50, 38], [50, 142]].map(([x, y]) => `<path d="M${x - 9} ${y}L${x} ${y - 6}L${x + 9} ${y}L${x} ${y + 6}Z" fill="${K.r}" ${st}/>`).join('') + metti(s, 50, 90, 1.62);
+  else if (v <= 7) dentro = POSTI[v].map(([x, y]) => metti(s, x, y, v <= 3 ? .98 : v === 7 ? .7 : .82)).join('');
+  else {
+    const m = mezzaFigura(s, v);
+    dentro = `<g transform="translate(4 0)">${m}</g><g transform="rotate(180 50 90) translate(4 0)">${m}</g><path d="M5 90H95" stroke="${K.i}" stroke-width="2"/>`;
+  }
+  return `<symbol id="${c}" viewBox="0 0 100 180"><rect x=".7" y=".7" width="98.600" height="178.600" rx="8" fill="${K.p}" stroke="#8b8370" stroke-width="1"/>` +
+    `${dentro}<rect x="4.500" y="4.500" width="91" height="171" rx="5" fill="none" stroke="${K.i}" stroke-width="1"/>${angolo}<g transform="rotate(180 50 90)">${angolo}</g></symbol>`;
+}
+let defs = '';
+for (const s in SEMI) {
+  defs += `<symbol id="seme-${s}" viewBox="-21 -21 42 42">${SIMBOLO[s]}</symbol>`;
+  for (let v = 1; v <= 10; v++) defs += disegna(s + v);
+}
+document.getElementById('defs').innerHTML = defs;
+const carta = (c, cls = 'card') => `<svg class="${cls}" viewBox="0 0 100 180" role="img" aria-label="${nomeCarta(c)}"><use href="#${c}"/></svg>`;
+const icona = s => `<svg viewBox="0 0 42 42" aria-hidden="true"><use href="#seme-${s}"/></svg>`;
+
+/* ================================================================
+   3. STATO DELL'APP
+   ================================================================ */
+const app = document.getElementById('app');
+const mem = {
+  get(k) { try { return localStorage.getItem('briscola5:' + k) || ''; } catch { return ''; } },
+  set(k, v) { try { localStorage.setItem('briscola5:' + k, v); } catch { } }
+};
+const A = {
+  view: 'home', net: null, code: '', me: -1, seats: Array(5).fill(null), here: Array(5).fill(false), online: true,
+  state: null, hand: [], sel: null, bid: 0, suit: null, val: null, sheet: null, busy: false, showLast: false,
+  target: 10, error: '', name: mem.get('nome'), codeIn: ''
+};
+const esc = t => String(t).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const nome = i => i === A.me ? 'Tu' : A.seats[i] ? A.seats[i].name : 'Posto libero';
+const pulisci = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const link = () => `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}?p=${A.code}`;
+const configurato = () => Boolean(firebaseConfig.apiKey);
+
+/* ================================================================
+   4. MULTIPLAYER: FIREBASE REALTIME DATABASE
+   rooms/CODICE/state            stato pubblico del tavolo (JSON)
+   rooms/CODICE/seats/s0..s4     { uid, name }
+   rooms/CODICE/presence/s0..s4  true se collegato
+   rooms/CODICE/hands/ID/s0..s4  carte: ognuno legge solo le proprie
+   ================================================================ */
+const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
+let fbPronto = null;
+function firebase() {
+  fbPronto ||= (async () => {
+    if (!firebaseConfig.databaseURL) throw new Error('Nella configurazione Firebase manca la riga databaseURL. Crea il Realtime Database e ricopia la configurazione.');
+    const [a, u, d] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]);
+    const fa = a.initializeApp(firebaseConfig), auth = u.getAuth(fa);
+    await auth.authStateReady();
+    if (!auth.currentUser) await u.signInAnonymously(auth);
+    return { d, db: d.getDatabase(fa), uid: auth.currentUser.uid };
+  })().catch(e => { fbPronto = null; throw e; });
+  return fbPronto;
+}
+
+class Online {
+  constructor(f, code) { this.f = f; this.code = code; this.off = []; this.offHand = null; this.handId = null; }
+  ref(p) { return this.f.d.ref(this.f.db, `rooms/${this.code}/${p}`); }
+  async leggi(p) { return (await this.f.d.get(this.ref(p))).val(); }
+
+  static async crea(name, target) {
+    const f = await firebase(), alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (let k = 0; k < 8; k++) {
+      const code = Array.from({ length: 5 }, () => alfabeto[caso(alfabeto.length)]).join('');
+      const net = new Online(f, code);
+      if (await net.leggi('seats')) continue;
+      await f.d.set(net.ref('seats/s0'), { uid: f.uid, name });
+      await f.d.set(net.ref('state'), JSON.stringify(statoNuovo(target)));
+      net.me = 0;
+      return net;
+    }
+    throw new Error('Non riesco a creare la stanza, riprova.');
+  }
+  static async entra(name, code) {
+    const f = await firebase(), net = new Online(f, code);
+    if (!await net.leggi('state')) throw new Error(`La stanza ${code} non esiste. Controlla il codice.`);
+    for (let giro = 0; giro < 2; giro++) {
+      const seats = await net.leggi('seats') || {};
+      for (let i = 0; i < 5; i++) if (seats['s' + i]?.uid === f.uid) {
+        await f.d.set(net.ref('seats/s' + i), { uid: f.uid, name });
+        net.me = i; return net;
+      }
+      for (let i = 0; i < 5; i++) if (!seats['s' + i]) {
+        try {
+          const r = await f.d.runTransaction(net.ref('seats/s' + i), v => v ? undefined : { uid: f.uid, name }, { applyLocally: false });
+          if (r.committed && r.snapshot.val()?.uid === f.uid) { net.me = i; return net; }
+        } catch { /* posto preso nel frattempo: provo il prossimo */ }
+      }
+    }
+    throw new Error(`La stanza ${code} è piena: ci sono già 5 giocatori.`);
+  }
+  avvia() {
+    const { d, db, uid } = this.f, guasto = e => avviso(spiega(e)), mio = this.ref('presence/s' + this.me);
+    let su = false;
+    const presente = async () => { try { await d.onDisconnect(mio).remove(); await d.set(mio, true); } catch { } };
+    this.off.push(
+      d.onValue(d.ref(db, '.info/connected'), s => { su = s.val() === true; A.online = su; if (su) presente(); disegnaTutto(); }),
+      d.onValue(this.ref('seats'), s => {
+        const v = s.val() || {};
+        A.seats = [0, 1, 2, 3, 4].map(i => v['s' + i] || null);
+        if (A.seats[this.me]?.uid !== uid) { esci('Il tuo posto è stato liberato. Puoi rientrare con il codice.'); return; }
+        disegnaTutto();
+      }, guasto),
+      d.onValue(this.ref('presence'), s => {
+        const v = s.val() || {};
+        A.here = [0, 1, 2, 3, 4].map(i => Boolean(v['s' + i]));
+        if (su && !A.here[this.me]) presente();
+        disegnaTutto();
+      }, guasto),
+      d.onValue(this.ref('state'), s => {
+        if (!s.val()) return;
+        const st = JSON.parse(s.val());
+        this.mano(st.handId);
+        ricevi(st);
+      }, guasto)
+    );
+  }
+  mano(id) {
+    if (!id || id === this.handId) return;
+    this.offHand?.(); this.handId = id; A.hand = [];
+    this.offHand = this.f.d.onValue(this.ref(`hands/${id}/s${this.me}`), s => { A.hand = s.val() ? s.val().split(',') : []; disegnaTutto(); }, e => avviso(spiega(e)));
+  }
+  async mossa(fn) {
+    const r = await this.f.d.runTransaction(this.ref('state'), v => {
+      if (v === null) return null;                        // dato non ancora in memoria: Firebase riprova
+      const s = JSON.parse(v);
+      return fn(s) ? JSON.stringify(s) : undefined;
+    }, { applyLocally: false });
+    return r.committed;
+  }
+  async dai() {
+    const vecchia = A.state.handId, n = A.state.n, fase = A.state.phase;
+    const id = Array.from({ length: 12 }, () => caso(36).toString(36)).join('');
+    const mani = distribuisci(), dati = {};
+    mani.forEach((m, i) => dati['s' + i] = m.join(','));
+    await this.f.d.set(this.ref('hands/' + id), dati);
+    const ok = await this.mossa(s => s.n === n && s.phase === fase && s.handId === vecchia && Mosse.dai(s, id));
+    const via = ok ? vecchia : id;                        // pulizia: mano vecchia, o la mia se un altro ha dato prima
+    if (via) this.f.d.remove(this.ref('hands/' + via)).catch(() => { });
+  }
+  async libera(i) {
+    await this.f.d.remove(this.ref('presence/s' + i));
+    await this.f.d.remove(this.ref('seats/s' + i));
+  }
+  async chiudi(lascia) {
+    this.off.forEach(f => f()); this.offHand?.(); this.off = [];
+    try { await this.f.d.remove(this.ref('presence/s' + this.me)); if (lascia) await this.f.d.remove(this.ref('seats/s' + this.me)); } catch { }
+  }
+}
+function spiega(e) {
+  const t = String(e?.code || '') + ' ' + String(e?.message || e);
+  if (/permission.denied/i.test(t)) return 'Firebase ha rifiutato l\'operazione: controlla di aver pubblicato le regole del database.';
+  if (/configuration-not-found|admin-restricted|operation-not-allowed/i.test(t)) return 'In Firebase devi attivare l\'accesso Anonimo (Authentication > Metodo di accesso).';
+  if (/api-key/i.test(t)) return 'La apiKey di Firebase non è valida: ricontrolla la configurazione.';
+  if (/dynamically imported|network|disconnect/i.test(t)) return 'Problema di connessione. Controlla internet e riprova.';
+  return e?.message || 'Qualcosa non ha funzionato, riprova.';
+}
+
+/* ================================================================
+   5. PARTITA DI PROVA CONTRO IL COMPUTER (funziona senza Firebase)
+   ================================================================ */
+class Prova {
+  constructor(name) {
+    this.me = 0; this.mani = []; this.t = null; this.vivo = true;
+    A.seats = [name, 'Gina', 'Ettore', 'Nives', 'Pino'].map((n, i) => ({ uid: String(i), name: n }));
+    A.here = Array(5).fill(true); A.online = true;
+    this.s = statoNuovo(A.target);
+  }
+  avvia() { this.dai(); }
+  async dai() { this.mani = distribuisci(); Mosse.dai(this.s, String(Math.random())); this.manda(); }
+  async mossa(fn) { const ok = fn(this.s); if (ok) this.manda(); return ok; }
+  manda() {
+    if (!this.vivo) return;
+    const s = JSON.parse(JSON.stringify(this.s));
+    A.hand = this.mani[0]; ricevi(s);
+    clearTimeout(this.t);
+    if (s.turn > 0) this.t = setTimeout(() => this.mossa(x => pensa(x, x.turn, this.mani[x.turn])), s.last && !s.trick.length && s.phase === 'play' ? PAUSA + 500 : 850);
+  }
+  async libera() { }
+  async chiudi() { this.vivo = false; clearTimeout(this.t); }
+}
+function pensa(s, p, tutte) {
+  const mano = tutte.filter(c => !s.played.includes(c));
+  const migliore = () => Object.keys(SEMI).map(k => {
+    const b = mano.filter(c => seme(c) === k);
+    const stima = 38 + b.reduce((a, c) => a + 4 + forza(c), 0) + mano.filter(c => seme(c) !== k && valore(c) === 1).length * 5;
+    return { k, stima: b.length < 3 ? 0 : stima };
+  }).sort((a, b) => b.stima - a.stima)[0];
+  if (s.phase === 'bid') { const v = Math.max(MIN, s.bid + 1); return Mosse.asta(s, p, obbligato(s) || (migliore().stima >= v && v <= MAX) ? v : 0); }
+  if (s.phase === 'call') { const k = migliore().k; return Mosse.chiama(s, p, k + FORZA.find(v => !mano.includes(k + v))); }
+  if (s.phase !== 'play') return false;
+  const br = s.briscola, costo = c => punti(c) * 3 + (seme(c) === br ? 9 + forza(c) : 0) + forza(c) / 10;
+  const ord = [...mano].sort((a, b) => costo(a) - costo(b));
+  if (!s.trick.length) return Mosse.gioca(s, p, ord[0]);
+  const w = vincente(s.trick, br), inPalio = s.trick.reduce((a, t) => a + punti(t.c), 0), ultimo = s.trick.length === 4;
+  const socioIo = tutte.includes(s.called);
+  const amico = p === s.caller ? w.p === s.partner : socioIo ? w.p === s.caller : w.p !== s.caller && w.p !== s.partner && s.partner >= 0;
+  if (amico && (ultimo || forza(w.c) >= 9)) {
+    const carico = mano.filter(c => seme(c) !== br).sort((a, b) => punti(b) - punti(a))[0];
+    if (carico) return Mosse.gioca(s, p, carico);
+  }
+  const prese = ord.filter(c => batte(c, w.c, br));
+  if (!amico && prese.length) {
+    if (ultimo) { const g = prese.filter(c => seme(c) !== br).pop(); if (g) return Mosse.gioca(s, p, g); }
+    if (inPalio >= 10 || (ultimo && inPalio >= 4)) return Mosse.gioca(s, p, prese[0]);
+  }
+  return Mosse.gioca(s, p, ord[0]);
+}
+
+/* ================================================================
+   6. AZIONI
+   ================================================================ */
+const PAUSA = 2300;                                       // quanto resta visibile una presa finita (ms)
+let tLast = null, tToast = null;
+function ricevi(s) {
+  const prima = A.state;
+  A.state = s;
+  if (prima && s.last && (prima.handId !== s.handId || prima.last?.n !== s.last.n)) {
+    A.showLast = true; clearTimeout(tLast);
+    tLast = setTimeout(() => { A.showLast = false; disegnaTutto(); }, PAUSA);
+  }
+  if (!prima || prima.handId !== s.handId) { A.sel = A.suit = A.val = A.sheet = null; if (!s.last) A.showLast = false; }
+  if (A.sel && s.played?.includes(A.sel)) A.sel = null;
+  A.bid = Math.max(A.bid > MAX || prima?.handId !== s.handId ? 0 : A.bid, MIN, (s.bid || 0) + 1);
+  A.view = 'room';
+  disegnaTutto();
+}
+function avviso(t) {
+  document.querySelector('.toast')?.remove();
+  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
+  app.append(d); clearTimeout(tToast); tToast = setTimeout(() => d.remove(), 3500);
+}
+async function fai(fn) {
+  if (A.busy) return;
+  if (!A.online) return avviso('Sei senza connessione, aspetta un attimo.');
+  A.busy = true;
+  try { await fn(); } catch (e) { console.error(e); avviso(spiega(e)); }
+  A.busy = false; disegnaTutto();
+}
+function prendiNome() {
+  const n = (document.getElementById('nome')?.value ?? A.name).trim().slice(0, 16);
+  A.name = n;
+  if (!n) { A.error = 'Scrivi prima il tuo nome.'; return ''; }
+  mem.set('nome', n); return n;
+}
+async function apri(prom) {
+  A.error = ''; A.view = 'wait'; disegnaTutto();
+  try {
+    const net = await prom();
+    Object.assign(A, { net, me: net.me, code: net.code || '', state: null, hand: [], sheet: null, showLast: false });
+    if (A.code) { mem.set('stanza', A.code); try { history.replaceState(null, '', '?p=' + A.code); } catch { } }
+    net.avvia();
+  } catch (e) { console.error(e); A.view = 'home'; A.error = spiega(e); disegnaTutto(); }
+}
+function esci(msg = '', lascia = false) {
+  const net = A.net; A.net = null;
+  clearTimeout(tLast);
+  Object.assign(A, { view: 'home', state: null, me: -1, sheet: null, error: msg, hand: [], showLast: false, codeIn: lascia ? '' : A.code });
+  try { history.replaceState(null, '', location.pathname); } catch { }
+  net?.chiudi(lascia); disegnaTutto();
+}
+async function copia(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch {
+    const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select();
+    const ok = document.execCommand('copy'); x.remove();
+    if (!ok) return avviso(t);
+  }
+  avviso('Link copiato');
+}
+const Azioni = {
+  crea() { const n = prendiNome(); n ? apri(() => Online.crea(n, A.target)) : disegnaTutto(); },
+  entra() {
+    const n = prendiNome(), c = pulisci(document.getElementById('codice')?.value); A.codeIn = c;
+    if (n && c.length !== 5) A.error = 'Il codice della stanza ha 5 caratteri.';
+    n && c.length === 5 ? apri(() => Online.entra(n, c)) : disegnaTutto();
+  },
+  prova() { A.name = document.getElementById('nome')?.value.trim().slice(0, 16) || A.name; apri(async () => new Prova(A.name || 'Tu')); },
+  target(d) { A.target = Math.min(100, Math.max(5, A.target + +d)); document.getElementById('target').textContent = A.target; },
+  copia() { copia(link()); },
+  async invita() {
+    if (!navigator.share) return copia(link());
+    try { await navigator.share({ title: 'Briscola in 5', text: `Vieni a giocare a briscola in 5! Stanza ${A.code}`, url: link() }); } catch { }
+  },
+  dai() { fai(() => A.net.dai()); },
+  piu(d) { A.bid = Math.min(MAX, Math.max(MIN, (A.state.bid || 0) + 1, A.bid + +d)); disegnaTutto(); },
+  rilancia() { const v = A.bid; fai(() => A.net.mossa(s => Mosse.asta(s, A.me, v))); },
+  passo() { fai(() => A.net.mossa(s => Mosse.asta(s, A.me, 0))); },
+  seme(x) { A.suit = x; if (A.val && A.hand.includes(x + A.val)) A.val = null; disegnaTutto(); },
+  val(x) { A.val = +x; disegnaTutto(); },
+  chiama() { const c = A.suit + A.val; if (!A.hand.includes(c)) fai(() => A.net.mossa(s => Mosse.chiama(s, A.me, c))); },
+  carta(c) { if (A.sel === c) return Azioni.gioca(); A.sel = c; disegnaTutto(); },
+  gioca() {
+    const c = A.sel;
+    if (!c || !puoiGiocare() || !A.hand.includes(c)) return;
+    fai(async () => { if (await A.net.mossa(s => Mosse.gioca(s, A.me, c))) A.sel = null; });
+  },
+  menu() { A.sheet = 'menu'; disegnaTutto(); },
+  ultima() { A.sheet = 'ultima'; disegnaTutto(); },
+  chiudi() { A.sheet = null; disegnaTutto(); },
+  libera(i) { if (confirm(`Liberare il posto di ${A.seats[i].name}? Chi entra al suo posto ne prende carte e punti.`)) fai(() => A.net.libera(+i)); },
+  lascia() { esci('', true); },
+  esci() { esci(); }
+};
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b && !b.disabled) Azioni[b.dataset.a](b.dataset.v);
+});
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'codice') Azioni.entra(); });
+
+/* ================================================================
+   7. INTERFACCIA
+   ================================================================ */
+const puoiGiocare = () => A.state.phase === 'play' && A.state.turn === A.me && !A.showLast && !A.busy;
+const btn = (a, t, cls = '', v = '', dis = false) => `<button class="${cls}" data-a="${a}" data-v="${v}" ${dis ? 'disabled' : ''}>${t}</button>`;
+const segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+let ultimoHtml = '', viste = new Set();
+
+function disegnaTutto() {
+  const s = A.state;
+  let h;
+  if (A.view === 'wait') h = '<div class="page" style="justify-content:center;text-align:center"><h1>Un attimo…</h1></div>';
+  else if (A.view === 'home' || !s) h = pagHome();
+  else h = (A.online ? '' : '<div class="offline" role="status">Connessione persa, sto riprovando…</div>') + (s.phase === 'lobby' ? pagAttesa() : pagTavolo());
+  if (h === ultimoHtml) return;
+  const toast = document.querySelector('.toast'), scroll = app.querySelector('.panel,.sheet,.page')?.scrollTop || 0;
+  ultimoHtml = h; app.innerHTML = h;
+  if (toast) app.append(toast);
+  const p = app.querySelector('.panel,.sheet,.page'); if (p) p.scrollTop = scroll;
+}
+function pagHome() {
+  const invito = A.codeIn;
+  const entra = `<div><label for="codice">Codice stanza</label><div class="row"><input class="field code-in grow" id="codice" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(invito)}">${btn('entra', 'Entra', 'btn ' + (invito ? 'main' : ''), '', !configurato())}</div></div>`;
+  const crea = `<div class="row"><div class="grow"><strong>Si vince a</strong></div><div class="step"><button data-a="target" data-v="-1" aria-label="Meno">−</button><output id="target">${A.target}</output><button data-a="target" data-v="1" aria-label="Più">+</button></div></div>${btn('crea', 'Crea una stanza', 'btn wide ' + (invito ? '' : 'main'), '', !configurato())}`;
+  return `<div class="page"><div class="fan" aria-hidden="true">${['B8', 'C3', 'D1', 'S10', 'D9'].map((c, i) => `<svg viewBox="0 0 100 180" style="transform:rotate(${(i - 2) * 9}deg)"><use href="#${c}"/></svg>`).join('')}</div>
+  <h1>Briscola in 5</h1>
+  ${A.error ? `<div class="warn" role="alert">${esc(A.error)}</div>` : ''}
+  ${configurato() ? '' : '<div class="warn">Per giocare con gli amici manca la configurazione Firebase in cima al file. Intanto puoi provare contro il computer.</div>'}
+  <div><label for="nome">Il tuo nome</label><input class="field" id="nome" maxlength="16" autocomplete="nickname" value="${esc(A.name)}"></div>
+  ${invito ? entra + '<div class="sep"></div>' + crea : crea + '<div class="sep"></div>' + entra}
+  <div class="sep"></div>${btn('prova', 'Prova contro il computer', 'btn line wide')}</div>`;
+}
+const elencoPosti = () => `<ul class="seats">${A.seats.map((x, i) => x
+  ? `<li><span class="dot ${A.here[i] ? '' : 'off'}"></span><span class="grow">${esc(x.name)}${i === A.me ? ' (tu)' : A.here[i] ? '' : ' · assente'}</span>${i !== A.me && !A.here[i] ? btn('libera', 'Libera', 'btn line small', i) : ''}</li>`
+  : '<li class="empty">Posto libero</li>').join('')}</ul>`;
+function pagAttesa() {
+  const n = A.seats.filter(Boolean).length;
+  return `<div class="page"><div><p>Codice stanza</p><div class="bigcode">${A.code}</div></div>
+  <div class="row">${btn('copia', 'Copia link', 'btn line grow')}${btn('invita', 'Invita', 'btn main grow')}</div>
+  ${elencoPosti()}
+  <p>Si gioca nell'ordine dell'elenco. Vince chi arriva per primo a ${A.state.target} punti.</p>
+  ${btn('dai', n === 5 ? 'Dai le carte' : n === 4 ? 'Manca 1 giocatore' : `Mancano ${5 - n} giocatori`, 'btn main wide', '', n < 5 || A.busy)}
+  ${btn('lascia', 'Lascia la stanza', 'btn line wide')}</div>`;
+}
+function contratto(s) {
+  if (s.phase === 'bid') return s.bid ? `<span><b>${esc(nome(s.caller))}</b> ${s.caller === A.me ? 'chiami' : 'chiama'} <b>${s.bid}</b></span>` : '<span>Asta aperta, si parte da 61</span>';
+  if (s.phase === 'call') return `<span><b>${esc(nome(s.caller))}</b> ${s.caller === A.me ? 'giochi' : 'gioca'} a <b>${s.bid}</b></span>`;
+  return `${icona(s.briscola)}<span><b>${esc(nome(s.caller))}</b> ${s.caller === A.me ? 'chiami' : 'chiama'} <b>${s.bid}</b> con <b>${nomeCarta(s.called)}</b></span>`;
+}
+function pagTavolo() {
+  const s = A.state, me = A.me, asta = s.phase === 'bid', prima = asta || s.phase === 'call';
+  const tavolo = A.showLast ? s.last.cards : s.trick, w = A.showLast ? s.last.w : -1;
+  const giocata = i => tavolo.find(t => t.p === i)?.c;
+  const posto = i => {
+    const c = giocata(i);
+    if (c) {
+      const k = s.handId + c, nuova = !viste.has(k); if (nuova) setTimeout(() => viste.add(k), 250);
+      return `<div class="slot ${w < 0 ? '' : w === i ? 'win' : 'lose'}">${carta(c, 'card' + (nuova ? ' new' : ''))}</div>`;
+    }
+    const d = asta ? s.said[i] : 0;
+    return `<div class="slot">${d > 0 ? `<span class="said">${d}</span>` : d < 0 ? '<span class="said pass">passo</span>' : ''}</div>`;
+  };
+  const turno = A.showLast ? -1 : s.turn;
+  const ruolo = i => i === s.caller && !asta ? 'chiama' : i === s.partner && !(A.showLast && s.last.n === 0) ? 'socio' : '';
+  const prese = i => s.phase === 'play' || s.phase === 'end' || s.phase === 'over' ? `${s.tricks[i]} ${s.tricks[i] === 1 ? 'presa' : 'prese'}` : `${s.scores[i]} pt`;
+  const avv = [1, 2, 3, 4].map(k => (me + k) % 5).map(i => `<div class="opp"><div class="tag ${turno === i ? 'turn' : ''} ${A.here[i] ? '' : 'off'}"><div class="n">${esc(nome(i))}</div><div class="s num">${prese(i)}</div></div><div class="role">${ruolo(i)}</div>${posto(i)}</div>`).join('');
+
+  const chi = i => i === me ? 'tu' : esc(nome(i));
+  let centro;
+  if (s.phase === 'bid' && s.turn === me) {
+    const min = Math.max(MIN, s.bid + 1);
+    centro = `<div class="panel"><h2>${obbligato(s) ? 'Nessuno ha puntato: devi farlo tu' : s.bid ? `${esc(nome(s.caller))} è a ${s.bid}: rilanci o passi?` : 'Tocca a te: quanto punti?'}</h2><div class="bidrow">${btn('piu', '−5', '', -5, A.bid <= min)}${btn('piu', '−1', '', -1, A.bid <= min)}<output class="num">${A.bid}</output>${btn('piu', '+1', '', 1, A.bid >= MAX)}${btn('piu', '+5', '', 5, A.bid >= MAX)}</div>
+    <div class="pair">${btn('passo', 'Passo', 'btn line', '', A.busy || obbligato(s))}${btn('rilancia', `${s.bid ? 'Rilancia a' : 'Punta'} ${A.bid}`, 'btn main', '', A.busy)}</div></div>`;
+  } else if (s.phase === 'call' && s.turn === me) {
+    centro = `<div class="panel"><h2>Che carta chiami?</h2><div class="suits">${Object.keys(SEMI).map(k => btn('seme', icona(k) + SEMI[k], A.suit === k ? 'on' : '', k)).join('')}</div>
+    <div class="vals">${FORZA.map(v => btn('val', v <= 7 ? (v === 1 ? 'Asso' : v) : NOMI[v], A.val === v ? 'on' : '', v, !A.suit || A.hand.includes(A.suit + v))).join('')}</div>
+    ${btn('chiama', A.suit && A.val ? `Chiamo ${nomeCarta(A.suit + A.val)}` : 'Scegli seme e carta', 'btn main wide', '', !(A.suit && A.val) || A.busy)}</div>`;
+  } else {
+    let t, sub = '';
+    if (A.showLast) { const p = s.last.cards.reduce((a, x) => a + punti(x.c), 0); t = w === me ? 'Prendi tu' : `Prende ${esc(nome(w))}`; sub = `${p} punti sul tavolo`; }
+    else if (s.phase === 'bid') { t = `Parla ${chi(s.turn)}`; sub = s.said[me] === -1 ? 'Hai passato' : !s.bid ? (s.first === me ? 'Se nessuno punta, devi puntare tu' : `Se nessuno punta, deve farlo ${esc(nome(s.first))}`) : ''; }
+    else if (s.phase === 'call') { t = `${esc(nome(s.turn))} sceglie`; sub = 'Sta decidendo la carta da chiamare'; }
+    else if (s.phase === 'play') { t = s.turn === me ? 'Tocca a te' : `Tocca a ${esc(nome(s.turn))}`; sub = `Presa ${s.played.length / 5 + 1 | 0} di 8`; }
+    else t = 'Mano finita';
+    const extra = s.last && s.phase === 'play' && !A.showLast ? `<br>${btn('ultima', 'Ultima presa', 'btn line small')}` : '';
+    const mio = s.phase === 'play' || A.showLast ? `<small>${ruolo(me) === 'chiama' ? 'Hai chiamato tu' : ruolo(me) ? 'Sei il socio' : ''}</small>` : '';
+    centro = `<div class="mid"><div class="say">${mio}<strong>${t}</strong><small>${sub}</small>${extra}</div>${posto(me)}<div class="say num" style="text-align:right"><small>Tu</small><strong style="font-size:18px">${prese(me)}</strong></div></div>`;
+  }
+
+  const segreto = s.phase === 'play' && A.hand.includes(s.called);
+  const mano = A.hand.filter(c => !s.played.includes(c)).sort((a, b) => {
+    const o = c => (seme(c) === s.briscola ? -1 : 'DCSB'.indexOf(seme(c)));
+    return o(a) - o(b) || forza(b) - forza(a);
+  });
+  const puoi = puoiGiocare();
+  const barra = puoi && A.sel ? btn('gioca', `Gioca ${nomeCarta(A.sel)}`, 'btn main')
+    : segreto && s.partner < 0 ? `<span>Sei il socio segreto di <b>${esc(nome(s.caller))}</b></span>` : puoi ? '<span>Scegli una carta</span>' : '';
+  return `<div class="bar"><span>${A.code ? `Stanza <b>${A.code}</b>` : 'Partita di prova'} · mano ${s.n}</span>${btn('menu', 'Classifica', 'btn small')}</div>
+  <div class="contract">${contratto(s)}</div><div class="opps ${prima ? 'asta' : ''} ${s.phase === 'call' ? 'chiamata' : ''}">${avv}</div>${centro}
+  <div class="mine ${prima ? 'asta' : ''}"><div class="play">${barra}</div><div class="hand">${mano.map(c => `<button data-a="carta" data-v="${c}" class="${A.sel === c ? 'sel' : ''} ${c === s.called ? 'key' : ''}" aria-pressed="${A.sel === c}" aria-label="${nomeCarta(c)}">${carta(c, '')}</button>`).join('')}</div></div>${foglio(s)}`;
+}
+function classifica(s, delta) {
+  const ord = [0, 1, 2, 3, 4].sort((a, b) => s.scores[b] - s.scores[a]);
+  return `<table class="num"><tr><th>Giocatore</th>${delta ? '<th>Mano</th>' : ''}<th>Totale</th></tr>${ord.map(i => `<tr><td>${esc(nome(i))}${delta ? i === s.caller ? ' · chiama' : i === s.partner ? ' · socio' : '' : ''}</td>${delta ? `<td class="${delta[i] > 0 ? 'up' : 'down'}">${segno(delta[i])}</td>` : ''}<td><b>${segno(s.scores[i]).replace('+', '')}</b></td></tr>`).join('')}</table>`;
+}
+function foglio(s) {
+  let c = '';
+  if (A.sheet === 'menu') {
+    c = `<h2>Classifica</h2>${classifica(s)}<p>Si vince a ${s.target} punti.</p>
+    ${A.code ? A.seats.map((x, i) => !x ? '<div>Un posto è libero: chi entra con il link lo prende.</div>' : !A.here[i] ? `<div class="row"><span class="grow">${esc(x.name)} è assente</span>${btn('libera', 'Libera il posto', 'btn line small', i)}</div>` : '').join('') + btn('copia', `Copia link della stanza ${A.code}`, 'btn line wide') : ''}
+    ${btn('esci', 'Esci dal tavolo', 'btn line wide')}${btn('chiudi', 'Torna al gioco', 'btn main wide')}`;
+  } else if (A.sheet === 'ultima' && s.last) {
+    c = `<h2>${s.last.w === A.me ? 'Hai preso tu' : 'Ha preso ' + esc(nome(s.last.w))}</h2><div class="lastrow">${s.last.cards.map(t => `<div class="${t.p === s.last.w ? 'w' : ''}">${carta(t.c, '')}${esc(nome(t.p))}</div>`).join('')}</div>${btn('chiudi', 'Torna al gioco', 'btn main wide')}`;
+  } else if ((s.phase === 'end' || s.phase === 'over') && !A.showLast) {
+    const r = s.result, top = Math.max(...s.scores), v = s.scores.indexOf(top), fine = s.phase === 'over';
+    const squadra = [s.caller, s.partner].sort((a, b) => (b === A.me) - (a === A.me)).map(i => esc(nome(i))).join(' e ');
+    c = `<h2>${fine ? (v === A.me ? 'Hai vinto la partita!' : `${esc(nome(v))} vince la partita!`) : r.capp ? 'Cappotto!' : r.win ? 'Chiamata riuscita' : 'Chiamata fallita'}</h2>
+    <p>${squadra}: <b>${r.made} punti</b> su ${s.bid} chiamati${r.capp ? ', con tutte le 8 prese' : ''}.</p>${classifica(s, r.delta)}
+    ${!fine && top >= s.target ? '<p>Siete pari in testa: si gioca ancora.</p>' : ''}
+    ${btn('dai', fine ? 'Nuova partita' : 'Prossima mano', 'btn main wide', '', A.busy)}${btn('ultima', 'Rivedi l\'ultima presa', 'btn line wide')}`;
+  }
+  return c ? `<div class="veil"><div class="sheet" role="dialog" aria-modal="true">${c}</div></div>` : '';
+}
+
+/* ================================================================
+   8. AVVIO: se il link contiene ?p=CODICE si entra subito
+   ================================================================ */
+{
+  const p = pulisci(new URLSearchParams(location.search).get('p'));
+  A.codeIn = p.length === 5 ? p : mem.get('stanza');
+  if (p && p.length !== 5) A.error = 'Il link di invito non è completo: chiedi il codice a chi ti ha invitato.';
+  if (p.length === 5 && A.name && configurato()) apri(() => Online.entra(A.name, p));
+  else {
+    if (p.length === 5 && configurato()) A.error = `Sei stato invitato nella stanza ${p}. Scrivi il tuo nome e tocca Entra.`;
+    disegnaTutto();
+  }
+}
+</script>
+</body>
+</html>
